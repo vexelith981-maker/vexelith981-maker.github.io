@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Race · Dragon Egg Thief</title>
+<meta name="description" content="A friend challenged you to a Ghost Race in Dragon Egg Thief. Race their ghost on the same road!">
+<meta property="og:title" content="Ghost Race challenge · Dragon Egg Thief">
+<meta property="og:description" content="Race your friend's ghost on the same road. Can you beat their distance?">
+<meta property="og:image" content="https://vexelith981-maker.github.io/icon.png">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css">
+<style>
+  .race { text-align: center; }
+  .race img { width: 120px; height: 120px; border-radius: 26px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .race h1 { margin: 18px 0 6px; }
+  .who { font-size: 1.25rem; margin: 8px 0 22px; }
+  .who strong { color: #f2b532; }
+  .btn { display: block; max-width: 320px; margin: 12px auto; padding: 16px 20px; border-radius: 16px; font-weight: 800;
+         font-size: 1.15rem; text-decoration: none; color: #fff; }
+  .open { background: #2f9ef2; box-shadow: 0 5px 0 #145a99; }
+  .get  { background: #33c44d; box-shadow: 0 5px 0 #157a2a; }
+  .note { opacity: .75; font-size: .9rem; margin-top: 22px; }
+</style></head>
+<body><main class="race">
+<img src="icon.png" alt="Dragon Egg Thief icon">
+<h1>Ghost Race!</h1>
+<p class="who" id="who">A friend challenged you to race their ghost.</p>
+<a class="btn open" id="open" href="#">Race in the game</a>
+<a class="btn get" href="https://apps.apple.com/app/id6838982727">Get Dragon Egg Thief (free)</a>
+<p class="note">Already have the game? Tap "Race in the game". New here? Get the game, then come back to this page and tap "Race in the game".</p>
+<p class="note">The race is stored in this link only. Nothing is sent to us.</p>
+</main>
+<script>
+(function () {
+  var m = location.hash.match(/g=([A-Za-z0-9_-]+)/);
+  var open = document.getElementById('open');
+  if (!m) { open.style.display = 'none'; return; }
+  var code = m[1];
+  open.href = 'dragoneggthief://race?g=' + code;
+
+  // Show who ran and how far (the code is zlib-packed: 4-byte size, then the data).
+  try {
+    var b64 = code.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var raw = Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
+    if (typeof DecompressionStream === 'undefined') return;
+    var ds = new DecompressionStream('deflate');
+    new Response(new Blob([raw.slice(4)]).stream().pipeThrough(ds)).arrayBuffer().then(function (buf) {
+      var d = new DataView(buf);
+      if (d.getUint8(0) !== 68 || d.getUint8(1) !== 71) return;
+      var dist = d.getInt32(9, true);
+      var nameLen = d.getUint8(19);
+      var name = new TextDecoder().decode(new Uint8Array(buf, 20, nameLen)) || 'Your friend';
+      var who = document.getElementById('who');
+      who.textContent = '';
+      var s = document.createElement('strong');
+      s.textContent = name;
+      who.appendChild(s);
+      who.appendChild(document.createTextNode(' ran ' + dist.toLocaleString() + ' m. Can you beat their ghost on the same road?'));
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+</body></html>
